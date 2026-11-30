@@ -1,0 +1,33 @@
+================================================================================
+RELATÓRIO DE EXECUÇÃO SERIAL - CONJUNTO DE MANDELBROT (HPC)
+================================================================================
+
+1. PARÂMETROS CONGELADOS DO PROBLEMA:
+   - Resolução:                   24576 x 18432 (452,984,832 pixels)
+   - Região do plano complexo:    [-2.0, 1.0] x [-1.5, 1.5]
+   - Max iterações por pixel:     3000
+   - Saída de imagem:             results/debian/serial/20261130-191654/mandelbrot_serial.ppm
+
+2. INFORMAÇÕES DE AMBIENTE E COMPILAÇÃO:
+   - Compilador:                  gcc (Debian 12.2.0-14+deb12u1) 12.2.0
+   - Linha de compilação:         gcc -O2 serial_c_code/image_generator.c serial_c_code/mandelbrot.c serial_c_code/complex.c -lm -o ./serial
+   - Flags:                       -O2
+   - lscpu:                       Salvo em results/debian/serial/20261130-191654/lscpu.txt
+
+3. CONTAGEM GLOBAL E ESTIMATIVA DE FLOPS:
+   - Total de iterações somadas:  230,073,929,865
+   - Operações por iteração:      8 FLOP/iteração
+   - Total estimado de FLOPs:     1,840,591,438,920 FLOPs
+   - Desempenho Serial:           2.6764 GFLOPS
+
+4. RESULTADOS DAS 3 EXECUÇÕES:
+--------------------------------------------------------------------------------
+Execução | clock_gettime (s) | Wall-clock (s) | User time (s) | System (s) | Max RSS (KB)
+--------------------------------------------------------------------------------
+       1 |        687.114781 |        687.110 |        686.35 |       0.53 |         2076
+       2 |        687.398784 |        696.460 |        686.38 |       0.63 |         2024
+       3 |        688.591787 |        700.210 |        687.68 |       0.57 |         2088
+--------------------------------------------------------------------------------
+MÉDIA    |        687.701784 |        694.593 |        686.80 |       0.58 |         2063
+DESV.PAD |          0.783737 |
+================================================================================
