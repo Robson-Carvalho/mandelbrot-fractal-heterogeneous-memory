@@ -13,7 +13,7 @@
 #   local     varre o tamanho do work-group (32..512 work-items, várias formas X x Y)
 #   size      varre o tamanho da imagem (escala N) com o local fixo -> curva de escala
 #   serial_size  roda o serial nos mesmos tamanhos do "size" -> ponto de crossover CPU x GPU
-#   monitor   roda com MAX_ITER alto para o nvidia-smi dmon conseguir amostrar a GPU
+#   monitor   roda o mesmo problema com nvidia-smi dmon/query-gpu em segundo plano
 #   (sempre roda antes uma sondagem de 1 execução com o cache do driver desligado,
 #    para obter os registradores por thread do kernel -> ocupação teórica)
 #
@@ -26,7 +26,8 @@
 #   SERIAL_DIVISORS           divisores do "serial_size" (512 256 ... 2; o tamanho cheio
 #                             do serial já está em results/<host>/serial/)
 #   VALIDATE_CASES            casos do "validate": WxHxITER:LXxLY ...
-#   MONITOR_MAX_ITER          MAX_ITER do "monitor"   (12000)
+#   MONITOR_MAX_ITER          MAX_ITER do "monitor"   (= MAX_ITER)
+#   MONITOR_RUNS              execucoes do "monitor"  (5)
 #   VERSION                   rotulo da versao do kernel: naive, coalesced, ... (naive)
 #                             Troque ao testar uma otimizacao: os resultados nunca se misturam.
 #   CODE_DIR                  diretorio do codigo OpenCL (opencl_code | opencl_code_optimized_warp)
@@ -65,7 +66,8 @@ if [ "$QUICK" -eq 1 ]; then
     RUNS=${RUNS:-2}; MONITOR_MAX_ITER=${MONITOR_MAX_ITER:-2000}
 else
     WIDTH=${WIDTH:-24576}; HEIGHT=${HEIGHT:-18432}; MAX_ITER=${MAX_ITER:-1500}
-    RUNS=${RUNS:-3}; MONITOR_MAX_ITER=${MONITOR_MAX_ITER:-12000}
+    RUNS=${RUNS:-3}; MONITOR_MAX_ITER=${MONITOR_MAX_ITER:-$MAX_ITER}
+    MONITOR_RUNS=${MONITOR_RUNS:-5}
 fi
 LOCAL_X=${LOCAL_X:-16}
 LOCAL_Y=${LOCAL_Y:-16}
@@ -269,15 +271,15 @@ exp_monitor() {
         echo ">>> [monitor] pulado: nvidia-smi indisponivel"; return
     fi
     local dmon="$OUT_DIR/dmon_${HOST_NAME}.txt" fast="$OUT_DIR/gpu_samples_${HOST_NAME}.csv"
-    echo ">>> [monitor] iniciando nvidia-smi dmon (1 s) e amostragem rapida (200 ms)"
+    echo ">>> [monitor] iniciando nvidia-smi dmon (1 s) e amostragem rapida (100 ms)"
     # dmon: pwr/temp, utilizacao, clocks, memoria (-s pucvmet), com data/hora
     nvidia-smi dmon -s pucvmet -d 1 -o DT > "$dmon" 2>&1 &
     local pid1=$!
     nvidia-smi --query-gpu=timestamp,utilization.gpu,utilization.memory,clocks.sm,clocks.mem,power.draw,temperature.gpu,memory.used \
-        --format=csv -lms 200 > "$fast" 2>&1 &
+        --format=csv -lms 100 > "$fast" 2>&1 &
     local pid2=$!
     sleep 2   # amostras em repouso antes da carga
-    run_cfg monitor "iter${MONITOR_MAX_ITER}" "$WIDTH" "$HEIGHT" "$MONITOR_MAX_ITER" "$LOCAL_X" "$LOCAL_Y" 2
+    run_cfg monitor "iter${MONITOR_MAX_ITER}" "$WIDTH" "$HEIGHT" "$MONITOR_MAX_ITER" "$LOCAL_X" "$LOCAL_Y" "${MONITOR_RUNS:-2}"
     sleep 2
     kill "$pid1" "$pid2" 2>/dev/null; wait "$pid1" "$pid2" 2>/dev/null
     echo "    dmon:    $dmon"
